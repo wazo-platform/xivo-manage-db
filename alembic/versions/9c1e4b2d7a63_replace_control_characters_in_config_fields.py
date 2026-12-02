@@ -45,7 +45,6 @@ OPTION_TABLES = {
 }
 
 ARRAY_COLUMNS = {
-    'voicemail': ['options'],
     'useriax': ['options'],
 }
 
@@ -98,6 +97,28 @@ def upgrade():
                 ),
                 {'pattern': CONTROL_CHARACTERS, 'replacement': r'\\ '},
             )
+
+
+    # wazo-confgend escapes the values: emailbody may hold line breaks
+    conn.execute(
+        sa.text(
+            '''
+            UPDATE voicemail
+            SET options = (
+                SELECT array_agg(
+                    ARRAY[regexp_replace(options[i][1], :pattern, ' ', 'g'), options[i][2]]
+                    ORDER BY i
+                )
+                FROM generate_subscripts(options, 1) AS i
+            )
+            WHERE EXISTS (
+                SELECT 1 FROM generate_subscripts(options, 1) AS i
+                WHERE options[i][1] ~ :pattern
+            )
+            '''
+        ),
+        {'pattern': CONTROL_CHARACTERS},
+    )
 
 
 def downgrade():

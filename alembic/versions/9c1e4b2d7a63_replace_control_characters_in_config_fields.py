@@ -98,7 +98,6 @@ def upgrade():
                 {'pattern': CONTROL_CHARACTERS, 'replacement': r'\\ '},
             )
 
-
     # wazo-confgend escapes the values: emailbody may hold line breaks
     conn.execute(
         sa.text(

@@ -34,7 +34,13 @@ COLUMNS = {
     'queueskillrule': ['rule'],
     'sccpline': ['cid_name', 'cid_num', 'disallow', 'allow'],
     'tenant': ['record_start_announcement', 'record_stop_announcement'],
-    'userfeatures': ['firstname', 'lastname', 'musiconhold', 'preprocess_subroutine'],
+    'userfeatures': [
+        'firstname',
+        'lastname',
+        'musiconhold',
+        'preprocess_subroutine',
+        'callerid',
+    ],
     'voicemail': ['fullname', 'email', 'pager'],
 }
 
@@ -64,6 +70,42 @@ def _text_columns(conn, table, excluded):
 
 def upgrade():
     conn = op.get_bind()
+
+    # the caller ID pattern must end on the closing quote or number
+    conn.execute(
+        sa.text(
+            '''
+            UPDATE userfeatures
+            SET callerid = regexp_replace(callerid, :pattern, '')
+            WHERE callerid ~ :pattern
+            '''
+        ),
+        {'pattern': CONTROL_CHARACTERS + '+$'},
+    )
+
+    # the register fields refuse spaces too: drop the characters
+    conn.execute(
+        sa.text(
+            '''
+            UPDATE staticiax
+            SET var_val = regexp_replace(var_val, :pattern, '', 'g')
+            WHERE var_name = 'register' AND var_val ~ :pattern
+            '''
+        ),
+        {'pattern': CONTROL_CHARACTERS},
+    )
+
+    conn.execute(
+        sa.text(
+            '''
+            UPDATE dialaction
+            SET actionarg1 = regexp_replace(actionarg1, :pattern, ' ', 'g')
+            WHERE action = 'sound' AND actionarg1 ~ :pattern
+            '''
+        ),
+        {'pattern': CONTROL_CHARACTERS},
+    )
+
     columns = dict(COLUMNS)
     for table, excluded in OPTION_TABLES.items():
         columns[table] = _text_columns(conn, table, excluded)

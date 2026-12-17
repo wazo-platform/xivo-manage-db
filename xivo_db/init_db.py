@@ -1,4 +1,4 @@
-# Copyright 2014-2025 The Wazo Authors  (see the AUTHORS file)
+# Copyright 2014-2026 The Wazo Authors  (see the AUTHORS file)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ def _create_tables() -> None:
 
 def _enable_extensions(app_db_uri: str) -> None:
     logger.info('Enabling extensions...')
-    extensions = ['pgcrypto', 'uuid-ossp', 'unaccent']
+    extensions = ['pgcrypto', 'uuid-ossp', 'unaccent', 'pg_trgm']
     for extension in extensions:
         postgres.enable_extension(extension, app_db_uri)
 

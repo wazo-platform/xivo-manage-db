@@ -44,6 +44,9 @@ case "$1" in
                 --db "$db_app_name" \
                 --app_db_uri "$app_db_uri"
             fi
+            if dpkg --compare-versions "$2" lt "27.01"; then
+                $psql_cmd -c 'create extension if not exists "pg_trgm";' asterisk > /dev/null
+            fi
             xivo-update-db
         fi
     ;;

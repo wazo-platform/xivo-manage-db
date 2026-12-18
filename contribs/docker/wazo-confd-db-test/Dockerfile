@@ -11,11 +11,14 @@ COPY contribs/docker/wazo-confd-db-test/bootstrap-pg.sh /bootstrap-pg.sh
 
 ADD https://github.com/tianon/gosu/releases/download/1.7/gosu-amd64 /usr/local/bin/gosu
 
+# The base image can be older than the migrations: install what they need
 RUN true \
+    && pip install unidecode==1.3.6 \
     && mkdir -p /pg-init-db \
     && sed -i 's/#fsync.*/fsync = off/g' $PG_CONF \
     && pg_start \
     && sudo -u postgres psql asterisk < /usr/src/initdb.sql \
+    && sudo -u postgres psql asterisk -c 'CREATE EXTENSION IF NOT EXISTS "pg_trgm";' \
     && cd /usr/share/xivo-manage-db \
     && alembic -c alembic.ini branches \
     && alembic -c alembic.ini show head \
